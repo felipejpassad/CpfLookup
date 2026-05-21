@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="CpfLookup.Api/CpfLookup.Api.csproj" />
+  <Project Path="CpfLookup.Application/CpfLookup.Application.csproj" />
+  <Project Path="CpfLookup.Domain/CpfLookup.Domain.csproj" />
+  <Project Path="CpfLookup.Infrastructure/CpfLookup.Infrastructure.csproj" />
+</Solution>

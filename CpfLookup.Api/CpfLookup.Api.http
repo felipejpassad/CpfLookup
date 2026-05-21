@@ -1,0 +1,6 @@
+@CpfLookup.Api_HostAddress = http://localhost:5076
+
+GET {{CpfLookup.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
