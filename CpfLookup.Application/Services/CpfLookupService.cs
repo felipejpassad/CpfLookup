@@ -23,10 +23,11 @@ public class CpfLookupService : ICpfLookupService
 
         if (middleDigits.Length != 6)
         {
-            return new CpfLookupResponse(null, false, "Invalid masked CPF pattern. Expected 6 middle digits (e.g., ***.123.456-**).");
+            return new CpfLookupResponse(null, null, false, "Invalid masked CPF pattern. Expected 6 middle digits (e.g., ***.123.456-**).");
         }
 
         string? foundCpf = null;
+        string? foundName = null;
 
         // We iterate through all 1000 combinations of the first 3 digits.
         // The last 2 digits (checksum) are calculated automatically.
@@ -48,25 +49,52 @@ public class CpfLookupService : ICpfLookupService
                 string firstNine = firstThree + middleDigits;
                 string fullCpf = CpfUtils.CalculateChecksum(firstNine);
 
-                string? nameFromApi = await _govApiClient.GetNameByCpfAsync(fullCpf, ct);
+                string? nameFromApi = await _govApiClient.GetNameByCpfAsync(fullCpf, request.ApiKey, ct);
 
-                if (nameFromApi != null && string.Equals(nameFromApi, request.FullName, StringComparison.OrdinalIgnoreCase))
+                if (nameFromApi != null)
                 {
-                    foundCpf = fullCpf;
+                    var apiNameNormalized = RemoveDiacritics(nameFromApi ?? string.Empty);
+                    var requestNameNormalized = RemoveDiacritics(request.FullName ?? string.Empty);
+
+                    if (string.Equals(apiNameNormalized, requestNameNormalized, StringComparison.OrdinalIgnoreCase))
+                    {
+                        foundCpf = fullCpf;
+                        foundName = nameFromApi;
+                    }
                 }
             });
         }
         catch (OperationCanceledException)
         {
             if (foundCpf == null)
-                return new CpfLookupResponse(null, false, "Search was cancelled.");
+                return new CpfLookupResponse(null, null, false, "Search was cancelled.");
         }
 
         if (foundCpf != null)
         {
-            return new CpfLookupResponse(foundCpf, true, "CPF found successfully.");
+            return new CpfLookupResponse(foundCpf, foundName, true, "CPF found successfully.");
         }
 
-        return new CpfLookupResponse(null, false, "No matching CPF found for the given name.");
+        return new CpfLookupResponse(null, null, false, "No matching CPF found for the given name.");
+    }
+
+    private static string RemoveDiacritics(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return string.Empty;
+
+        var normalized = text.Normalize(NormalizationForm.FormD);
+        var sb = new StringBuilder();
+
+        foreach (var ch in normalized)
+        {
+            var uc = CharUnicodeInfo.GetUnicodeCategory(ch);
+            if (uc != UnicodeCategory.NonSpacingMark)
+            {
+                sb.Append(ch);
+            }
+        }
+
+        return sb.ToString().Normalize(NormalizationForm.FormC);
     }
 }

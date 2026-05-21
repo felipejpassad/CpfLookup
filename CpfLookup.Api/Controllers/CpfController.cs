@@ -19,14 +19,15 @@ public class CpfController : ControllerBase
     public async Task<ActionResult<CpfLookupResponse>> FindFullCpf(
         [FromQuery] string maskedCpf, 
         [FromQuery] string fullName, 
+        [FromQuery] string apiKey,
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(maskedCpf) || string.IsNullOrWhiteSpace(fullName))
+        if (string.IsNullOrWhiteSpace(maskedCpf) || string.IsNullOrWhiteSpace(fullName) || string.IsNullOrWhiteSpace(apiKey))
         {
-            return BadRequest("Masked CPF and Full Name are required.");
+            return BadRequest("Masked CPF, Full Name, and API Key are required.");
         }
 
-        var request = new CpfLookupRequest(maskedCpf, fullName);
+        var request = new CpfLookupRequest(maskedCpf, fullName, apiKey);
         var response = await _cpfLookupService.FindFullCpfAsync(request, cancellationToken);
 
         if (!response.Success)
